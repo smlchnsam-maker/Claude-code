@@ -21,6 +21,14 @@ const { chromium } = require('playwright');
 const { marked } = require('marked');
 const yaml = require('js-yaml');
 
+// 部分环境中预装的 Chromium 版本与 playwright 包期望的 headless-shell 版本不一致，
+// 可通过 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH 手动指定可执行文件路径来绕过。
+function getLaunchOptions() {
+    const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+    if (!executablePath) return {};
+    return { executablePath, args: ['--no-sandbox'] };
+}
+
 // 获取脚本所在目录
 const SCRIPT_DIR = path.dirname(__dirname);
 const ASSETS_DIR = path.join(SCRIPT_DIR, 'assets');
@@ -285,7 +293,7 @@ function generateCoverHtml(metadata, styleKey = 'purple') {
     <meta name="viewport" content="width=1080, height=1440">
     <title>小红书封面</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+        
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Noto Sans SC', 'Source Han Sans CN', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -361,7 +369,7 @@ function generateCardHtml(content, pageNumber = 1, totalPages = 1, styleKey = 'p
     <meta name="viewport" content="width=1080">
     <title>小红书卡片</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap');
+        
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
             font-family: 'Noto Sans SC', 'Source Han Sans CN', 'PingFang SC', 'Microsoft YaHei', sans-serif;
@@ -490,7 +498,7 @@ function generateCardHtml(content, pageNumber = 1, totalPages = 1, styleKey = 'p
  * 测量内容高度
  */
 async function measureContentHeight(page, htmlContent) {
-    await page.setContent(htmlContent, { waitUntil: 'networkidle' });
+    await page.setContent(htmlContent, { waitUntil: 'load', timeout: 15000 });
     await page.waitForTimeout(300);
     
     return await page.evaluate(() => {
@@ -505,7 +513,7 @@ async function measureContentHeight(page, htmlContent) {
  * 处理和渲染卡片
  */
 async function processAndRenderCards(cardContents, outputDir, styleKey) {
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(getLaunchOptions());
     const page = await browser.newPage({ viewport: { width: CARD_WIDTH, height: CARD_HEIGHT } });
     
     const allCards = [];
@@ -564,7 +572,7 @@ async function processAndRenderCards(cardContents, outputDir, styleKey) {
  * 渲染 HTML 到图片
  */
 async function renderHtmlToImage(page, htmlContent, outputPath) {
-    await page.setContent(htmlContent, { waitUntil: 'networkidle' });
+    await page.setContent(htmlContent, { waitUntil: 'load', timeout: 15000 });
     await page.waitForTimeout(300);
     
     await page.screenshot({
@@ -602,7 +610,7 @@ async function renderMarkdownToCards(mdFile, outputDir, styleKey = 'purple') {
         console.log('  📷 生成封面...');
         const coverHtml = generateCoverHtml(metadata, styleKey);
         
-        const browser = await chromium.launch();
+        const browser = await chromium.launch(getLaunchOptions());
         const page = await browser.newPage({ viewport: { width: CARD_WIDTH, height: CARD_HEIGHT } });
         
         try {
@@ -612,7 +620,7 @@ async function renderMarkdownToCards(mdFile, outputDir, styleKey = 'purple') {
         }
     }
     
-    const browser = await chromium.launch();
+    const browser = await chromium.launch(getLaunchOptions());
     const page = await browser.newPage({ viewport: { width: CARD_WIDTH, height: CARD_HEIGHT } });
     
     try {
