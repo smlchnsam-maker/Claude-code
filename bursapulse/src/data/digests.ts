@@ -1,28 +1,39 @@
 import { Digest } from "@/lib/types";
 
-// NOTE: All digests below are illustrative sample content for prototyping
-// the product experience. They are not derived from real Bursa Malaysia
-// filings or real market news, and should not be treated as investment
-// research or factual company disclosures.
+// NOTE: Most digests below are illustrative sample content for prototyping
+// the product experience — they are not derived from real Bursa Malaysia
+// filings or real market news. Digests marked `verified: true` are the
+// exception: they are grounded in real, cited reporting (gathered via web
+// search, since this environment cannot run a live scraper — see the
+// pipeline README). Even verified digests are AI-generated summaries of
+// secondary reporting, not primary filings, and should not be treated as
+// investment research.
 
 export const digests: Digest[] = [
   {
-    slug: "maybank-q2-results-digest",
-    title: "Maybank: quarterly results show steady loan growth, net interest margin holds up",
+    slug: "maybank-q1-2026-results-digest",
+    title: "Maybank: 1Q26 net profit dips 4% to RM2.48bil as trading income slows, NIM still expands",
     companySlug: "maybank",
     industrySlug: "financials",
-    source: "Bursa Announcement",
-    sourceDetail: "Quarterly Report — Sample Digest",
-    date: "2026-07-28",
+    source: "Market News",
+    sourceDetail: "The Edge Malaysia, Bernama, The Star",
+    date: "2026-05-28",
     excerpt:
-      "Group loan growth stayed ahead of the sector average this quarter, with the regional Indonesia and Singapore units contributing a larger share of earnings.",
+      "Net profit fell 4% year-on-year to RM2.48 billion as non-interest income from trading and fees dropped sharply, even as net interest margin widened and costs came down.",
     body: [
-      "This is a sample digest illustrating how BursaPulse would summarise a Bursa Malaysia quarterly announcement in plain language.",
-      "In a real deployment, this section would be generated from the company's actual quarterly report filed on Bursa Malaysia, covering net interest margin, loan growth, asset quality and segment performance.",
-      "A short 'why it matters' section would follow, contextualising the result against consensus expectations and the company's own guidance.",
+      "Maybank posted net profit of RM2.48 billion for the first quarter ended 31 March 2026, down from RM2.58 billion a year earlier — a 4% decline driven by a 47% drop in other operating income (fees and trading gains) in tougher markets, which offset growth in core lending income.",
+      "Net interest income still grew 3.2% year-on-year, and net interest margin improved to 2.14% from 2.04%, helped by a lower-cost funding mix and a higher current account/savings account (CASA) ratio of 41.1%.",
+      "Cost discipline held: operating expenses fell 5.3% year-on-year and 3.1% quarter-on-quarter, even with continued technology investment. Asset quality stayed steady, with gross impaired loans at 1.34% and loan loss coverage at 104.4%.",
+      "Return on equity came in at 11.2% for the quarter, against a full-year target of at least 11.8% — a gap that puts pressure on the non-interest income lines to recover over the rest of the year.",
     ],
     readMinutes: 3,
     featured: true,
+    verified: true,
+    sources: [
+      { label: "Maybank dips 4%, banking stocks retreat as investors digest soft quarter — The Edge Malaysia", url: "https://theedgemalaysia.com/node/805238" },
+      { label: "BERNAMA — Maybank Posts Net Profit Of RM2.48 Bln In 1Q", url: "https://bernama.com/en/news.php?id=2562302" },
+      { label: "Maybank records net profit of RM2.48bil in 1Q — The Star", url: "https://www.thestar.com.my/business/business-news/2026/05/28/maybank-records-net-profit-of-rm248bil-in-1q" },
+    ],
   },
   {
     slug: "tenaga-tariff-review-digest",
@@ -87,19 +98,26 @@ export const digests: Digest[] = [
     readMinutes: 3,
   },
   {
-    slug: "cimb-dividend-declaration-digest",
-    title: "CIMB Group: interim dividend declared, payout ratio maintained",
+    slug: "cimb-fy2025-results-dividend-digest",
+    title: "CIMB Group: FY2025 net profit rises to RM7.9bil, second interim dividend of 20.35 sen declared",
     companySlug: "cimb-group",
     industrySlug: "financials",
-    source: "Bursa Announcement",
-    sourceDetail: "Dividend Announcement — Sample Digest",
-    date: "2026-07-23",
+    source: "Market News",
+    sourceDetail: "CIMB Newsroom, The Edge Malaysia",
+    date: "2026-02-27",
     excerpt:
-      "The interim dividend continues the group's stated payout policy, with the ex-date and entitlement date flagged for shareholders.",
+      "Full-year net profit rose 1.7% to RM7.9 billion with ROE at 11.3%, and the group declared a second interim dividend of 20.35 sen, taking the full-year payout to 47.1 sen per share.",
     body: [
-      "Sample digest showing how dividend announcements would be structured: amount per share, ex-date, payment date and yield context.",
+      "For the financial year ended 31 December 2025, CIMB Group Holdings reported net profit of RM7.9 billion, up 1.7% year-on-year, with profit before tax up 2.7% to RM10.7 billion. Earnings per share came in at 73.1 sen and return on equity was 11.3%.",
+      "The board declared a second interim dividend of 20.35 sen per share, bringing the total dividend for the year to 47.1 sen per share. The dividend has an ex-date of 16 March 2026 and is payable on 27 March 2026.",
+      "Looking ahead, CIMB reiterated FY2026 guidance of ROE in the 11.0%–11.5% range, constant-currency asset growth of 5%–7%, cost-to-income ratio below 47%, loan loss charge of 25–35 basis points, and a CET1 ratio at or above 14.0% — the benchmarks worth tracking against each quarterly print this year.",
     ],
-    readMinutes: 1,
+    readMinutes: 2,
+    verified: true,
+    sources: [
+      { label: "CIMB delivers net profit of RM7.9 billion with ROE at 11.3% — CIMB Newsroom", url: "https://www.cimb.com/en/newsroom/2026/cimb-delivers-net-profit-of-rm7-9-billion-with-roe-at-11-3-percent-strengthens-long-term-value-creation-for-shareholders.html" },
+      { label: "CIMB's 4Q net profit rises by 6.6%, declares 20.35 sen dividend — The Edge Malaysia", url: "https://theedgemalaysia.com/node/794328" },
+    ],
   },
   {
     slug: "inari-amertron-orders-digest",
@@ -132,18 +150,27 @@ export const digests: Digest[] = [
     readMinutes: 2,
   },
   {
-    slug: "financials-sector-outlook-digest",
-    title: "Sector outlook: Malaysian banks head into second-half results season",
+    slug: "financials-sector-q1-2026-roundup-digest",
+    title: "Sector round-up: Malaysian banks' 1Q26 season — margins held, non-interest income was the swing factor",
     industrySlug: "financials",
     source: "Market News",
-    sourceDetail: "Sector Digest — Sample",
-    date: "2026-07-29",
+    sourceDetail: "Sector Digest — aggregated from company filings coverage",
+    date: "2026-05-29",
     excerpt:
-      "A sector-level roll-up of what to watch across the banking names ahead of second-half reporting: margins, loan growth and provisioning trends.",
+      "Across Maybank, Public Bank and CIMB's most recent results, net interest margins and loan growth stayed resilient; the bigger swing came from non-interest income and how each bank's guidance held up against it.",
     body: [
-      "Sample sector digest. In production this would be generated by aggregating the latest company-level digests tagged to the Financials industry page.",
+      "This is an auto-generated roll-up of the company-level digests tagged to the Financials industry page — this is what an aggregated sector view would look like once more bank names are added.",
+      "Maybank's 1Q26 net profit fell 4% to RM2.48bil as trading and fee income dropped sharply, even though net interest margin widened to 2.14% and costs fell — a reminder that for the bigger regional franchises, non-interest income volatility can outweigh steady core-lending trends in a single quarter.",
+      "Public Bank's 1Q26 net profit rose a slim 0.4% to RM1.75bil, with loan growth (5.7% annualised) outpacing deposit growth (5.3%) — SME, residential property and hire purchase financing led the mix, consistent with its traditionally conservative, retail-heavy book.",
+      "CIMB's most recent full-year (FY2025) results showed net profit up 1.7% to RM7.9bil with ROE at 11.3%, alongside a second interim dividend of 20.35 sen. Its FY2026 guidance band (ROE 11.0%–11.5%, cost-to-income below 47%) is a useful yardstick as its own quarterly prints land through the year.",
     ],
     readMinutes: 3,
+    verified: true,
+    sources: [
+      { label: "Maybank dips 4%, banking stocks retreat as investors digest soft quarter — The Edge Malaysia", url: "https://theedgemalaysia.com/node/805238" },
+      { label: "Public Bank Saw 1Q26 Net Profit Rise Slightly To RM1.75 Billion — BusinessToday", url: "https://www.businesstoday.com.my/2026/05/14/public-bank-saw-1q26-net-profit-rise-slightly-to-rm1-75-billion/" },
+      { label: "CIMB delivers net profit of RM7.9 billion with ROE at 11.3% — CIMB Newsroom", url: "https://www.cimb.com/en/newsroom/2026/cimb-delivers-net-profit-of-rm7-9-billion-with-roe-at-11-3-percent-strengthens-long-term-value-creation-for-shareholders.html" },
+    ],
   },
   {
     slug: "healthcare-sector-capacity-digest",
@@ -160,19 +187,26 @@ export const digests: Digest[] = [
     readMinutes: 2,
   },
   {
-    slug: "public-bank-asset-quality-digest",
-    title: "Public Bank: asset quality metrics remain among the sector's strongest",
+    slug: "public-bank-q1-2026-results-digest",
+    title: "Public Bank: 1Q26 net profit edges up to RM1.75bil, loan growth outpaces deposits",
     companySlug: "public-bank",
     industrySlug: "financials",
-    source: "Bursa Announcement",
-    sourceDetail: "Quarterly Report — Sample Digest",
-    date: "2026-07-19",
+    source: "Market News",
+    sourceDetail: "BusinessToday, MarketScreener",
+    date: "2026-05-14",
     excerpt:
-      "Gross impaired loan ratio stayed well below the industry average this quarter, consistent with the group's historically conservative underwriting.",
+      "Net profit rose a modest 0.4% to RM1.75 billion, with SME, residential-property and hire-purchase financing all growing faster than the loan book overall — though both revenue and EPS came in slightly below analyst estimates.",
     body: [
-      "Sample digest. A production version would chart the gross impaired loan ratio against the past eight quarters and peer banks.",
+      "Public Bank reported pre-tax profit of RM2.32 billion and net profit attributable to shareholders of RM1.75 billion for the first quarter ended 31 March 2026, up 0.1% and 0.4% year-on-year respectively. EPS was RM0.091, against RM0.09 a year earlier, on revenue of RM3.60 billion (+1.0%).",
+      "Both revenue and EPS came in slightly below analyst estimates — revenue missed by 2.6% and EPS by 3.7% — a gap worth watching into the next quarter rather than a one-off flag.",
+      "Total loans reached RM452.1 billion, growing at an annualised 5.7% pace versus 5.3% annualised deposit growth. Growth was led by domestic SME financing (+11.2% annualised), residential property financing (+4.4%) and hire purchase financing (+8.4%) — segments where Public Bank already holds leading market shares of 19.0%, 20.1% and 33.1% respectively.",
     ],
     readMinutes: 2,
+    verified: true,
+    sources: [
+      { label: "Public Bank Saw 1Q26 Net Profit Rise Slightly To RM1.75 Billion — BusinessToday", url: "https://www.businesstoday.com.my/2026/05/14/public-bank-saw-1q26-net-profit-rise-slightly-to-rm1-75-billion/" },
+      { label: "Public Bank Berhad Reports Earnings Results for the First Quarter Ended March 31, 2026 — MarketScreener", url: "https://www.marketscreener.com/news/public-bank-berhad-reports-earnings-results-for-the-first-quarter-ended-march-31-2026-ce7f5bdddb89f520" },
+    ],
   },
   {
     slug: "maxis-5g-rollout-digest",

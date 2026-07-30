@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BadgeCheck } from "lucide-react";
 import { Digest } from "@/lib/types";
 import { formatDate } from "@/lib/format";
 import { getCompanyBySlug } from "@/lib/data";
@@ -12,6 +13,11 @@ export default function DigestCard({ digest }: { digest: Digest }) {
       className="block py-6 border-t border-border first:border-t-0 group"
     >
       <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-accent font-medium mb-2">
+        {digest.verified && (
+          <span className="inline-flex items-center gap-1 text-emerald-700">
+            <BadgeCheck size={14} /> Sourced
+          </span>
+        )}
         <span>{digest.sourceDetail}</span>
         <span className="text-muted normal-case">· {formatDate(digest.date)}</span>
       </div>

@@ -16,6 +16,11 @@ export type Company = {
 
 export type SourceType = "Bursa Announcement" | "Market News";
 
+export type Citation = {
+  label: string;
+  url: string;
+};
+
 export type Digest = {
   slug: string;
   title: string;
@@ -28,4 +33,7 @@ export type Digest = {
   body: string[];
   readMinutes: number;
   featured?: boolean;
+  /** True for digests grounded in real, cited sources rather than placeholder copy. */
+  verified?: boolean;
+  sources?: Citation[];
 };
