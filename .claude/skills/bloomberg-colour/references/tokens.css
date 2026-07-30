@@ -1,0 +1,45 @@
+/*
+ * bloomberg-colour design tokens (CSS custom properties)
+ * Source: Berg VS Code theme (https://github.com/jx22/berg), MIT licensed.
+ * See tokens.json for the same values with contrast notes and rationale.
+ */
+:root {
+  /* surface */
+  --bbg-bg-base: #000000;
+  --bbg-bg-panel: #202020;
+  --bbg-bg-raised: #282828;
+  --bbg-bg-hover: #464646;
+  --bbg-bg-selected: #353f40;
+  --bbg-border: #646667;
+  --bbg-border-strong: #2d2d2d;
+
+  /* text */
+  --bbg-text-primary: #f49f31; /* signature amber-on-black */
+  --bbg-text-secondary: #d7d7d7;
+  --bbg-text-muted: #acacae;
+  --bbg-text-faint: #9e9e9e;
+  --bbg-text-on-accent: #ffffff;
+
+  /* accent */
+  --bbg-amber: #f49f31;
+  --bbg-amber-bright: #fee334;
+  --bbg-blue-electric: #4dc7f9;
+  --bbg-blue-soft: #6d96d0;
+  --bbg-blue-deep: #005cc7;
+  --bbg-blue-link: #0253a6;
+  --bbg-green: #5dc453;
+  --bbg-green-deep: #16825d;
+  --bbg-red: #d54135;
+  --bbg-red-deep: #87241e;
+  --bbg-purple: #68339c;
+  --bbg-purple-soft: #8c6eaf;
+  --bbg-yellow-highlight: #fff799;
+  --bbg-yellow-warn: #cd9731;
+
+  /* semantic */
+  --bbg-positive: #5dc453;
+  --bbg-negative: #d54135;
+  --bbg-neutral-data: #f49f31;
+  --bbg-info: #4dc7f9;
+  --bbg-warning: #cd9731;
+}
