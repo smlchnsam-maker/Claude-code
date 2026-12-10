@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Property affordability calculator</title>
-<meta name="claude:search" content="A Singapore property affordability and funding-gap calculator for HDB resale, EC and private homes. Enter buyers' ages, incomes, CPF OA and cash, then a purchase price, to see TDSR and MSR loan limits, stamp duties, fees, the CPF and cash required, and the cash gap. Shows a funding stack bar, a gap-versus-price chart, reserve months and side-by-side saved scenarios, like a mortgage banker's worksheet.">
+<meta name="claude:search" content="A Singapore property affordability and funding-gap calculator for HDB resale, EC and private homes. Enter buyers' ages, incomes, CPF OA and cash, then a named property and its price, to see TDSR and MSR loan limits, stamp duties, fees, the CPF and cash required, and the cash gap. Shows a funding stack bar, a gap-versus-price chart, reserve months and side-by-side saved scenarios, like a mortgage banker's worksheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
@@ -40,6 +40,7 @@ input[type=text]{text-align:left}
 input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--ink)}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.inputs .row:has(#sname){grid-template-columns:minmax(0,1fr);gap:4px}
 .duo .row{grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 0}
 .duo .row span{text-align:left!important}
 button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -102,9 +103,10 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 <p class="sub">Singapore HDB resale, EC and private purchases. Loan limits use TDSR 55% and MSR 30% at the floor rate; the gap is the cash still to find after loan, CPF OA and cash in hand. Example figures are loaded; change any field.</p>
 </div></header>
 
-<main class="band"><div class="wrap main">
+<main class="band" id="main"><div class="wrap main">
 <div class="inputs" id="inputs">
 <fieldset><legend>Purchase</legend>
+<div class="row"><label for="sname">Scenario name</label><input type="text" id="sname" data-k="name" placeholder="e.g. Blk 123 Tampines, 5-room" maxlength="80"><div class="note">Name the property or option; it labels the scenario when saved.</div></div>
 <div class="row"><label for="type">Property type</label><select id="type" data-k="type"><option value="hdb">HDB resale</option><option value="ec">EC (from developer)</option><option value="pte">Private</option></select></div>
 <div class="row"><label for="price">Purchase price (S$)</label><input id="price" data-k="price" inputmode="numeric"></div>
 <div class="row"><label for="val">Valuation (S$)</label><input id="val" data-k="val" inputmode="numeric"></div>
@@ -129,6 +131,7 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
 <div class="result" id="result">
 <div class="verdict" id="verdict">
+<div class="small" id="vname"></div>
 <div class="lab" id="vlab">Cash gap to fund</div>
 <div class="big" id="vbig">—</div>
 <p class="why" id="vwhy"></p>
@@ -183,13 +186,13 @@ details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;alig
 
 <script>
 {
-const EX={type:'hdb',price:1500000,val:1500000,loanType:'bank',rate:1.8,tenure:25,loans:'0',agent:1,legal:2000,reno:0,cpfOA:144000,cash:0,floor:4,married:true,
+const EX={name:'5-room HDB resale',type:'hdb',price:1500000,val:1500000,loanType:'bank',rate:1.8,tenure:25,loans:'0',agent:1,legal:2000,reno:0,cpfOA:144000,cash:0,floor:4,married:true,
  o:[{name:'Owner 1',age:32,cit:'SC',props:0,inc:7800,com:0,cpf:true,on:true},{name:'Owner 2',age:34,cit:'PR',props:0,inc:11800,com:0,cpf:true,on:true}]};
 const KEY='propcalc.v1';
 const clone=x=>JSON.parse(JSON.stringify(x));
 let st=clone(EX),scen=[];
-try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.st)st=Object.assign(clone(EX),d.st);if(d&&Array.isArray(d.scen))scen=d.scen;}catch(e){}
-if(!scen.length)scen=[{label:'Example at S$1.5m',st:clone(EX)},{label:'Example at S$1.3m',st:Object.assign(clone(EX),{price:1300000,val:1300000})}];
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.st)st=Object.assign(clone(EX),d.st);if(d&&Array.isArray(d.scen))scen=d.scen;if(d&&d.st&&d.st.name==null)st.name='';}catch(e){}
+if(!scen.length)scen=[{label:'Example at S$1.5m',st:Object.assign(clone(EX),{name:'Example at S$1.5m'})},{label:'Example at S$1.3m',st:Object.assign(clone(EX),{name:'Example at S$1.3m',price:1300000,val:1300000})}];
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,scen}))}catch(e){}};
 
 const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0};
@@ -268,6 +271,7 @@ document.getElementById('inputs').addEventListener('input',e=>{const el=e.target
  set(k,v);if(k==='type'||k==='loanType'){if(st.type!=='hdb')st.loanType='bank';st.tenure=0;fill()}render();persist()});
 document.getElementById('inputs').addEventListener('change',e=>{const el=e.target;if(el.type!=='checkbox'&&el.tagName!=='SELECT'&&el.dataset.k){const l=el.dataset.k.split('.').pop();if(['price','val','legal','reno','cpfOA','cash','inc','com'].includes(l))el.value=commas(num(el.value))}});
 
+function autoLabel(){const n=String(st.name||'').trim();return n||`${({hdb:'HDB',ec:'EC',pte:'Private'})[st.type]} at ${fmS(num(st.price))}, ${st.type==='hdb'&&st.loanType==='hdb'?'HDB':'bank'} loan`}
 const months=m=>m===Infinity?'No top-up':(m).toFixed(1);
 const yrs=m=>m===Infinity?'—':(m/12).toFixed(1);
 let last;
@@ -282,6 +286,7 @@ function render(){
  st.o.forEach((o,i)=>{const p=owner(o,st.floor);$('o'+i+'sum').textContent=o.on===false?'Not included.':`OA ${Math.round(p.pct*1000)/10}% → ${fm(p.oa)} a month (cap ${fm(p.cap)}). TDSR alone: loan ${fm(p.ml)}, price ${fm(p.mp)}.`;
   document.querySelectorAll(`[data-k^="o.${i}."]`).forEach(el=>{if(el.id!=='o1on')el.disabled=o.on===false})});
  const ok=r.gap<=0.5,v=$('verdict');v.classList.toggle('ok',ok);
+ $('vname').textContent=autoLabel();
  $('vlab').textContent=ok?'Fully funded, cash left over':'Cash gap to fund';
  $('vbig').textContent=fm(ok?r.cashBal:r.gap);
  $('stkv').textContent=ok?'None':fm(r.gap);
@@ -352,16 +357,19 @@ const ro=new ResizeObserver(()=>draw());ro.observe($('fig'));
 /* scenarios */
 function renderScen(){
  $('scen').innerHTML=`<thead><tr><th>Scenario</th><th>Price</th><th>Loan</th><th>CPF needed</th><th>Cash needed</th><th>Cash gap</th><th>Monthly</th><th></th></tr></thead><tbody>${scen.map((s,i)=>{const r=calc(Object.assign(clone(EX),s.st));
- return `<tr><td>${esc(s.label)}</td><td>${fm(r.price)}</td><td>${fm(r.loan)}</td><td>${fm(r.cpfReq)}</td><td>${fm(r.cashReq)}</td><td class="${r.gap>0.5?'neg':''}">${r.gap>0.5?fm(r.gap):'None'}</td><td>${fm(r.inst)}</td><td><button class="sm" data-load="${i}">Load</button> <button class="sm" data-del="${i}" aria-label="Delete ${esc(s.label)}">Delete</button></td></tr>`}).join('')||'<tr><td colspan="8">No saved scenarios yet.</td></tr>'}</tbody>`;
+ return `<tr><td><input type="text" class="sn" data-ren="${i}" value="${esc(s.label)}" aria-label="Scenario name" maxlength="80" style="min-width:12em"></td><td>${fm(r.price)}</td><td>${fm(r.loan)}</td><td>${fm(r.cpfReq)}</td><td>${fm(r.cashReq)}</td><td class="${r.gap>0.5?'neg':''}">${r.gap>0.5?fm(r.gap):'None'}</td><td>${fm(r.inst)}</td><td><button class="sm" data-load="${i}">Load</button> <button class="sm" data-del="${i}" aria-label="Delete ${esc(s.label)}">Delete</button></td></tr>`}).join('')||'<tr><td colspan="8">No saved scenarios yet.</td></tr>'}</tbody>`;
 }
 let undo=null;
+$('scen').addEventListener('change',e=>{const i=e.target.dataset.ren;if(i==null)return;const v=e.target.value.trim();if(!v){e.target.value=scen[+i].label;return}scen[+i].label=v;scen[+i].st.name=v;persist();say('Renamed.')});
 $('scen').addEventListener('click',e=>{const l=e.target.dataset.load,d=e.target.dataset.del;
- if(l!=null){st=Object.assign(clone(EX),clone(scen[+l].st));fill();render();persist();say('Loaded '+scen[+l].label+'.')}
+ if(l!=null){st=Object.assign(clone(EX),clone(scen[+l].st));st.name=scen[+l].label;fill();render();persist();say('Loaded '+scen[+l].label+'.');$('main').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
  if(d!=null){undo=[+d,scen[+d]];scen.splice(+d,1);persist();renderScen();say('Scenario deleted.',true)}});
 const say=(t,u)=>{$('msg').innerHTML=esc(t)+(u?' <button class="sm" id="undo">Undo</button>':'');if(u)$('undo').onclick=()=>{scen.splice(undo[0],0,undo[1]);persist();renderScen();say('Restored.')}};
-$('save').onclick=()=>{const r=last;scen.push({label:`${({hdb:'HDB',ec:'EC',pte:'Private'})[st.type]} at ${fmS(r.price)}, ${r.hdbLoan?'HDB':'bank'} loan`,st:clone(st)});persist();renderScen();say('Saved to scenarios below.')};
+$('save').onclick=()=>{const label=autoLabel(),i=scen.findIndex(x=>x.label.toLowerCase()===label.toLowerCase());
+ if(i>=0){undo=null;const prev=scen[i];scen[i]={label,st:clone(st)};persist();renderScen();$('msg').innerHTML=`Updated “${esc(label)}”. <button class="sm" id="undo">Undo</button>`;$('undo').onclick=()=>{scen[i]=prev;persist();renderScen();say('Restored.')}}
+ else{scen.push({label,st:clone(st)});persist();renderScen();say(`Saved “${label}”. Change the name to save another property.`)}};
 $('reset').onclick=()=>{const prev=clone(st);st=clone(EX);fill();render();persist();$('msg').innerHTML='Reset to example. <button class="sm" id="undo">Undo</button>';$('undo').onclick=()=>{st=prev;fill();render();persist();say('Restored.')}};
-$('copy').onclick=async()=>{const r=last;const t=[`Property: ${fm(r.price)} (${({hdb:'HDB resale',ec:'EC',pte:'Private'})[st.type]}), ${r.hdbLoan?'HDB':'bank'} loan ${fm(r.loan)} over ${r.tenure} yrs at ${r.rate}%`,
+$('copy').onclick=async()=>{const r=last;const t=[autoLabel(),`Property: ${fm(r.price)} (${({hdb:'HDB resale',ec:'EC',pte:'Private'})[st.type]}), ${r.hdbLoan?'HDB':'bank'} loan ${fm(r.loan)} over ${r.tenure} yrs at ${r.rate}%`,
  `Max loan ${fm(r.maxLoan)}; max price by loan ${fm(r.maxLoan/r.ltv)}`,`CPF OA: available ${fm(r.cpfAv)}, required ${fm(r.cpfReq)}, balance ${fm(r.cpfBal)}`,
  `Cash: available ${fm(r.cash)}, required ${fm(r.cashReq)}`,`Loan shortfall ${fm(r.short)}`,`Cash balance ${fm(r.cashBal)}${r.gap>0.5?` (gap ${fm(r.gap)})`:''}`,
  `Monthly instalment ${fm(r.inst,2)}; OA contribution ${fm(r.oa,2)}; nett cash ${fm(r.nett,2)}`].join('\n');
