@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Property affordability calculator</title>
+<meta name="claude:search" content="A Singapore property affordability and funding-gap calculator for HDB resale, EC and private homes. Enter buyers' ages, incomes, CPF OA and cash, then a purchase price, to see TDSR and MSR loan limits, stamp duties, fees, the CPF and cash required, and the cash gap. Shows a funding stack bar, a gap-versus-price chart, reserve months and side-by-side saved scenarios, like a mortgage banker's worksheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a banker's worksheet, exact and calm
+   IDEA a Swiss timetable: strict left edge, hanging numerals, thick top rule
+   PICTURE the funding stack: total cost split into loan, CPF, cash and the red gap, plus gap-vs-price chart
+   COLOUR white, black, signal red for shortfalls, one grey; night #0e0e0e
+   TYPE Archivo wide 800 for figures + Archivo text
+   LAYOUT laptop: inputs left column, live result right; phone: title, result, inputs with slim sticky gap bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f1f1f1);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#d9d9d9,#333);--soft:light-dark(#f3f3f3,#1a1a1a);--red:light-dark(#e4002b,#ff4d63);--cpf:light-dark(#8c8c8c,#7a7a7a);--cash:light-dark(#cfcfcf,#4a4a4a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{border-top:10px solid var(--ink)}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.05;letter-spacing:-.02em;font-weight:800;font-stretch:112%;margin:0 0 6px;text-wrap:balance}
+h2{font-size:22px;font-weight:800;font-stretch:112%;letter-spacing:-.01em;margin:0 0 12px;line-height:1.15}
+h3{font-size:16px;font-weight:700;margin:0 0 8px}
+.sub{color:var(--grey);margin:0;max-width:70ch}
+.main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:40px;align-items:start}
+.inputs{display:grid;gap:22px}
+fieldset{border:0;border-top:3px solid var(--ink);margin:0;padding:12px 0 0}
+legend{font-weight:800;font-stretch:112%;font-size:17px;padding:0 0 4px;display:flex;gap:10px;align-items:center;width:100%}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:10px;align-items:center;padding:5px 0;border-bottom:1px dotted var(--line)}
+.row label{font-size:15px}
+.row .note{grid-column:1/-1;font-size:13px;color:var(--grey);margin-top:-2px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:0;padding:8px 10px;width:100%;min-height:44px;text-align:right;font-variant-numeric:tabular-nums}
+select{text-align:left;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 16px) 19px,calc(100% - 11px) 19px;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}
+input[type=text]{text-align:left}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--ink)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.duo .row{grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 0}
+.duo .row span{text-align:left!important}
+button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--soft)}
+button.pri{background:var(--ink);color:var(--bg)}
+button.pri:hover{opacity:.85}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+.result{position:sticky;top:16px;display:grid;gap:22px}
+.verdict{border-top:10px solid var(--red);padding-top:12px}
+.verdict.ok{border-top-color:var(--ink)}
+.verdict .lab{font-size:15px;font-weight:600}
+.big{font-size:clamp(44px,7vw,84px);line-height:1;font-weight:800;font-stretch:118%;letter-spacing:-.03em;color:var(--red);white-space:nowrap;font-variant-numeric:tabular-nums}
+.verdict.ok .big{color:var(--ink)}
+.why{margin:8px 0 0;color:var(--grey);max-width:62ch}
+.stack{display:grid;gap:14px}
+.bar{display:flex;height:46px;width:100%;background:var(--soft)}
+.bar span{height:100%;transition:width .35s ease}
+.bar .loan{background:var(--ink)}.bar .cpf{background:var(--cpf)}.bar .cash{background:var(--cash)}
+.bar .gap{background:repeating-linear-gradient(135deg,var(--red) 0 6px,color-mix(in srgb,var(--red) 70%,var(--bg)) 6px 10px)}
+.bar .pr{background:var(--ink)}.bar .sd{background:var(--red)}.bar .fe{background:var(--cpf)}.bar .rn{background:var(--cash)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:6px}
+.key b{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.key i{display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:0;border-top:3px solid var(--ink)}
+.figs div{padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+.figs dt{font-size:14px;color:var(--grey)}
+.figs dd{margin:0;font-size:24px;font-weight:800;font-stretch:112%;white-space:nowrap;font-variant-numeric:tabular-nums}
+.neg{color:var(--red)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+thead th{border-bottom:2px solid var(--ink);font-size:14px;font-weight:700}
+tr.tot td{border-top:2px solid var(--ink);font-weight:800}
+tr.hl td{background:var(--soft);font-weight:700}
+.scroll{overflow-x:auto}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:14px Archivo,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.warn{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.warn li{padding-left:16px;border-left:4px solid var(--red);font-size:15px}
+.warn li.info{border-left-color:var(--cpf)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.small{font-size:13px;color:var(--grey)}
+.sticky{display:none}
+section.band{border-top:1px solid var(--line)}
+details summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}.result{position:static;order:-1}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.grid2,.duo{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.sticky{display:flex;position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--ink);padding:8px 16px;justify-content:space-between;gap:12px;font-weight:700;font-variant-numeric:tabular-nums}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.row{grid-template-columns:minmax(0,1fr) minmax(0,130px)}}
+@media(prefers-reduced-motion:reduce){.bar span{transition:none}}
+</style>
+</head>
+<body>
+<div class="sticky" id="stk"><span>Cash gap</span><span id="stkv"></span></div>
+<header class="band"><div class="wrap">
+<h1>Property affordability &amp; funding gap</h1>
+<p class="sub">Singapore HDB resale, EC and private purchases. Loan limits use TDSR 55% and MSR 30% at the floor rate; the gap is the cash still to find after loan, CPF OA and cash in hand. Example figures are loaded; change any field.</p>
+</div></header>
+
+<main class="band"><div class="wrap main">
+<div class="inputs" id="inputs">
+<fieldset><legend>Purchase</legend>
+<div class="row"><label for="type">Property type</label><select id="type" data-k="type"><option value="hdb">HDB resale</option><option value="ec">EC (from developer)</option><option value="pte">Private</option></select></div>
+<div class="row"><label for="price">Purchase price (S$)</label><input id="price" data-k="price" inputmode="numeric"></div>
+<div class="row"><label for="val">Valuation (S$)</label><input id="val" data-k="val" inputmode="numeric"></div>
+<div class="row"><label for="loanType">Loan type</label><select id="loanType" data-k="loanType"><option value="bank">Bank loan</option><option value="hdb">HDB loan</option></select></div>
+<div class="row"><label for="rate">Interest rate (%)</label><input id="rate" data-k="rate" inputmode="decimal"><div class="note" id="rateNote"></div></div>
+<div class="row"><label for="tenure">Loan tenure (years)</label><input id="tenure" data-k="tenure" inputmode="numeric"><div class="note" id="tenNote"></div></div>
+<div class="row"><label for="loans">Outstanding housing loans</label><select id="loans" data-k="loans"><option value="0">None</option><option value="1">One</option><option value="2">Two or more</option></select></div>
+<div class="row"><label for="agent">Agent fee (% before GST)</label><input id="agent" data-k="agent" inputmode="decimal"></div>
+<div class="row"><label for="legal">Legal fees (S$)</label><input id="legal" data-k="legal" inputmode="numeric"></div>
+<div class="row"><label for="reno">Renovation (S$, cash)</label><input id="reno" data-k="reno" inputmode="numeric"></div>
+</fieldset>
+
+<fieldset><legend>Funds</legend>
+<div class="row"><label for="cpfOA">Total CPF OA available (S$)</label><input id="cpfOA" data-k="cpfOA" inputmode="numeric"></div>
+<div class="row"><label for="cash">Total cash available (S$)</label><input id="cash" data-k="cash" inputmode="numeric"></div>
+<div class="row"><label for="floor">Loan assessment floor rate (%)</label><input id="floor" data-k="floor" inputmode="decimal"><div class="note">MAS floor rate 4% for bank loans; HDB loans are assessed at 3%.</div></div>
+<div class="row"><label for="married">Married couple, first home</label><span style="text-align:right"><input type="checkbox" id="married" data-k="married"></span></div>
+</fieldset>
+
+<div class="duo" id="owners"></div>
+</div>
+
+<div class="result" id="result">
+<div class="verdict" id="verdict">
+<div class="lab" id="vlab">Cash gap to fund</div>
+<div class="big" id="vbig">—</div>
+<p class="why" id="vwhy"></p>
+</div>
+<div class="stack">
+<div><h3>Who pays the total cost <span class="small" id="totc"></span></h3><div class="bar" id="bar1"></div><div class="key" id="key1"></div></div>
+<div><h3>What the total cost is made of</h3><div class="bar" id="bar2"></div><div class="key" id="key2"></div></div>
+</div>
+<dl class="figs" id="figs"></dl>
+<ul class="warn" id="warn"></ul>
+<div class="acts"><button class="pri" id="save">Save as scenario</button><button id="copy">Copy summary</button><button id="reset">Reset to example</button></div>
+<p class="small" id="msg" aria-live="polite"></p>
+</div>
+</div></main>
+
+<section class="band"><div class="wrap">
+<h2 id="gapTitle">How the cash gap moves with price</h2>
+<div class="fig" id="fig"><svg id="chart" role="img" aria-label="Cash gap against purchase price"></svg></div>
+<p class="small">Red area: cash still to find. Below zero: cash left over. Valuation is assumed to move with price at today's ratio.</p>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+<div><h2>Details of funds</h2><div class="scroll"><table id="funds"></table></div>
+<h2 style="margin-top:28px">Monthly cashflow</h2><div class="scroll"><table id="monthly"></table></div></div>
+<div><h2>Purchase breakdown</h2><div class="scroll"><table id="breakdown"></table></div></div>
+</div></section>
+
+<section class="band"><div class="wrap grid2">
+<div><h2>Loan limits</h2><div class="scroll"><table id="limits"></table></div><p class="small">The binding limit is highlighted. Max price = max loan ÷ LTV.</p></div>
+<div><h2>Reserve funds after purchase</h2><div class="scroll"><table id="reserve"></table></div><p class="small">How long the CPF and cash left over can pay the instalment: while working, only the top-up above monthly OA contributions; if neither works, the whole instalment.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Saved scenarios</h2>
+<div class="scroll"><table id="scen"></table></div>
+<p class="small">Scenarios are kept in this browser only.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+<details><summary>Assumptions and rules used</summary>
+<ul>
+<li>TDSR: monthly debt ≤ 55% of combined income (less existing commitments). MSR (HDB and EC): ≤ 30% of income. Assessed at the floor rate (bank) or 3% (HDB loan).</li>
+<li>LTV 75% with no outstanding housing loan, tenure within the limit (HDB 25 years, others 30) and age + tenure ≤ 65; otherwise 55%. One outstanding loan: 45% / 25%; two or more: 35% / 15%. HDB loan: 75%, 25 years, 2.6% fixed.</li>
+<li>Minimum cash down: 5% for a 75% bank loan, 10% at 55%, 25% with outstanding loans; none for an HDB loan. The rest of the down payment can be CPF OA. Cash over valuation is cash only.</li>
+<li>Loan is on the lower of price and valuation. Stamp duty is on the higher. BSD: 1% first S$180k, 2% next S$180k, 3% next S$640k, 4% next S$500k, 5% next S$1.5m, 6% above.</li>
+<li>ABSD: citizens 0 / 20% / 30%; PRs 5% / 30% / 35%; foreigners 60%; the highest rate among buyers applies. Married couples with a citizen buying a first home are remitted to 0%. BSD, ABSD and legal fees are taken from CPF first; any CPF shortfall becomes cash.</li>
+<li>CPF OA share of wages by age (≤35: 23%, 36–45: 21%, 46–50: 19%, 51–55: 15%, 56–60: 12%, 61–65: 3.5%, above: 1%), on wages up to S$8,000. Approximate; check CPF Board rates. Agent fee includes 9% GST. Income-weighted average age is rounded.</li>
+</ul>
+<p class="small">For illustration only. Actual figures depend on bank and HDB assessment.</p>
+</details>
+</div></section>
+
+<script>
+{
+const EX={type:'hdb',price:1500000,val:1500000,loanType:'bank',rate:1.8,tenure:25,loans:'0',agent:1,legal:2000,reno:0,cpfOA:144000,cash:0,floor:4,married:true,
+ o:[{name:'Owner 1',age:32,cit:'SC',props:0,inc:7800,com:0,cpf:true,on:true},{name:'Owner 2',age:34,cit:'PR',props:0,inc:11800,com:0,cpf:true,on:true}]};
+const KEY='propcalc.v1';
+const clone=x=>JSON.parse(JSON.stringify(x));
+let st=clone(EX),scen=[];
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.st)st=Object.assign(clone(EX),d.st);if(d&&Array.isArray(d.scen))scen=d.scen;}catch(e){}
+if(!scen.length)scen=[{label:'Example at S$1.5m',st:clone(EX)},{label:'Example at S$1.3m',st:Object.assign(clone(EX),{price:1300000,val:1300000})}];
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({st,scen}))}catch(e){}};
+
+const num=v=>{const n=parseFloat(String(v).replace(/[^0-9.\-]/g,''));return isFinite(n)?n:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const fm=(v,d=0)=>{const a=Math.abs(v).toLocaleString('en-SG',{minimumFractionDigits:d,maximumFractionDigits:d});return v<-0.004?'(S$'+a+')':'S$'+a};
+const fmS=v=>{const a=Math.abs(v);return (v<0?'−':'')+'S$'+(a>=1e6?(a/1e6).toFixed(2)+'m':a>=1e3?Math.round(a/1e3)+'k':Math.round(a))};
+const pv=(pmt,r,y)=>{if(pmt<=0||y<=0)return 0;const i=r/1200,n=y*12;return i?pmt*(1-Math.pow(1+i,-n))/i:pmt*n};
+const pmt=(P,r,y)=>{if(P<=0||y<=0)return 0;const i=r/1200,n=y*12;return i?P*i/(1-Math.pow(1+i,-n)):P/n};
+const oaRate=a=>a<=35?.23:a<=45?.21:a<=50?.19:a<=55?.15:a<=60?.12:a<=65?.035:.01;
+const bsd=p=>{let t=0,left=p;for(const[b,r]of[[180000,.01],[180000,.02],[640000,.03],[500000,.04],[1500000,.05],[Infinity,.06]]){const x=Math.min(left,b);t+=x*r;left-=x;if(left<=0)break}return t};
+const absdRate=(cit,n)=>cit==='SC'?[0,.2,.3][Math.min(n,2)]:cit==='PR'?[.05,.3,.35][Math.min(n,2)]:.6;
+const clampT=t=>Math.max(1,Math.floor(t));
+
+function owner(o,floor){
+ const pct=o.cpf&&o.cit!=='FR'?oaRate(o.age):0,cap=8000*pct,oa=Math.min(o.inc*pct,cap);
+ const ten=clampT(Math.min(30,65-o.age)),ml=pv(o.inc*.55-o.com,floor,ten);
+ return{pct,cap,oa,ten,ml,mp:ml/.75};
+}
+function calc(s){
+ const os=s.o.filter(o=>o.on);
+ const inc=os.reduce((a,o)=>a+num(o.inc),0),com=os.reduce((a,o)=>a+num(o.com),0);
+ const iwaa=Math.round(inc?os.reduce((a,o)=>a+o.age*o.inc,0)/inc:os.reduce((a,o)=>a+o.age,0)/Math.max(1,os.length));
+ const per=os.map(o=>owner(o,s.floor)),oa=per.reduce((a,p)=>a+p.oa,0),oaCap=per.reduce((a,p)=>a+p.cap,0);
+ const hdbLoan=s.type==='hdb'&&s.loanType==='hdb';
+ const fullMax=s.type==='hdb'?25:30,absMax=hdbLoan?25:s.type==='hdb'?30:35;
+ const autoTen=clampT(Math.min(fullMax,65-iwaa));
+ const tenure=Math.min(absMax,Math.max(1,Math.round(num(s.tenure)||autoTen)));
+ const ln=+s.loans,long=tenure>fullMax||tenure+iwaa>65;
+ const ltv=hdbLoan?.75:[[.75,.55],[.45,.25],[.35,.15]][Math.min(ln,2)][long?1:0];
+ const cashPct=hdbLoan?0:ln>0?.25:ltv>=.75?.05:.10;
+ const rate=hdbLoan?2.6:num(s.rate),aRate=hdbLoan?3:num(s.floor);
+ const price=num(s.price),val=num(s.val)||price,base=Math.min(price,val),cov=Math.max(0,price-val),sdBase=Math.max(price,val);
+ const tdsrCap=pv(inc*.55-com,aRate,tenure),msrCap=s.type==='pte'?Infinity:pv(inc*.30,aRate,tenure);
+ const maxLoan=Math.min(tdsrCap,msrCap);
+ const want=base*ltv,loan=Math.max(0,Math.min(want,maxLoan)),short=loan-want;
+ const cashDown=base*cashPct,cpfPart=base-want-cashDown;
+ const sc=os.some(o=>o.cit==='SC'),props=Math.max(0,...os.map(o=>+o.props||0));
+ let ar=Math.max(...os.map(o=>absdRate(o.cit,+o.props||0)));
+ if(s.married&&sc&&props===0&&os.length>1)ar=0;
+ const b=bsd(sdBase),ab=sdBase*ar,agent=price*num(s.agent)/100*1.09,legal=num(s.legal),reno=num(s.reno);
+ const cpfReq=cpfPart+b+ab+legal,cashReq=cashDown+cov+agent+reno;
+ const cpfAv=num(s.cpfOA),cash=num(s.cash),cpfBal=cpfAv-cpfReq,cpfUsed=Math.min(cpfAv,cpfReq),cpfOver=Math.max(0,-cpfBal);
+ const cashNeed=cashReq+cpfOver-short,cashBal=cash-cashNeed,cashUsed=Math.min(cash,cashNeed),gap=Math.max(0,-cashBal);
+ const inst=pmt(loan,rate,tenure),nett=oa-inst;
+ const cpfLeft=Math.max(0,cpfBal),cashLeft=Math.max(0,cashBal),top=Math.max(0,inst-oa);
+ const mo=(bal,out)=>out<=0?Infinity:bal/out;
+ const t30=clampT(Math.min(30,65-iwaa)),t25=clampT(Math.min(25,65-iwaa));
+ const lim=[['TDSR 55%',t30,pv(inc*.55-com,s.floor,t30)],['MSR 30% (EC)',t30,pv(inc*.30,s.floor,t30)],['MSR 30% (HDB)',t25,pv(inc*.30,s.floor,t25)]];
+ return{os,per,inc,com,iwaa,oa,oaCap,hdbLoan,fullMax,absMax,autoTen,tenure,long,ltv,cashPct,rate,aRate,price,val,base,cov,tdsrCap,msrCap,maxLoan,want,loan,short,cashDown,cpfPart,b,ar,ab,agent,legal,reno,cpfReq,cashReq,cpfAv,cash,cpfBal,cpfUsed,cpfOver,cashNeed,cashBal,cashUsed,gap,inst,nett,
+  res:[['CPF OA',mo(cpfLeft,top),mo(cpfLeft,inst)],['Cash',mo(cashLeft,top),mo(cashLeft,inst)],['CPF + cash',mo(cpfLeft+cashLeft,top),mo(cpfLeft+cashLeft,inst)]],lim,sc,props,
+  total:price+b+ab+agent+legal+reno};
+}
+
+/* owners UI */
+const CIT=[['SC','Singaporean'],['PR','PR'],['FR','Foreigner']];
+$('owners').innerHTML=[0,1].map(i=>`<fieldset><legend>${i?`<input type="checkbox" id="o1on" data-k="o.1.on" aria-label="Include second owner">`:''}<span>Owner ${i+1}</span></legend>
+<div class="row"><label for="o${i}name">Name</label><input type="text" id="o${i}name" data-k="o.${i}.name"></div>
+<div class="row"><label for="o${i}age">Age</label><input id="o${i}age" data-k="o.${i}.age" inputmode="numeric"></div>
+<div class="row"><label for="o${i}cit">Citizenship</label><select id="o${i}cit" data-k="o.${i}.cit">${CIT.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('')}</select></div>
+<div class="row"><label for="o${i}props">Properties owned</label><input id="o${i}props" data-k="o.${i}.props" inputmode="numeric"></div>
+<div class="row"><label for="o${i}inc">Monthly income (S$)</label><input id="o${i}inc" data-k="o.${i}.inc" inputmode="numeric"></div>
+<div class="row"><label for="o${i}com">Monthly commitments (S$)</label><input id="o${i}com" data-k="o.${i}.com" inputmode="numeric"></div>
+<div class="row"><label for="o${i}cpf">Contributes to CPF</label><span style="text-align:right"><input type="checkbox" id="o${i}cpf" data-k="o.${i}.cpf"></span></div>
+<div class="note small" id="o${i}sum" style="padding-top:6px"></div></fieldset>`).join('');
+
+const NUMK=new Set(['price','val','rate','tenure','agent','legal','reno','cpfOA','cash','floor','age','props','inc','com']);
+const get=k=>k.split('.').reduce((a,p)=>a[p],st);
+const set=(k,v)=>{const p=k.split('.'),l=p.pop();p.reduce((a,q)=>a[q],st)[l]=v};
+const commas=n=>n.toLocaleString('en-SG',{maximumFractionDigits:2});
+function fill(){document.querySelectorAll('[data-k]').forEach(el=>{const v=get(el.dataset.k),last=el.dataset.k.split('.').pop();
+ if(el.type==='checkbox')el.checked=!!v;else if(el.tagName==='SELECT')el.value=String(v);else el.value=NUMK.has(last)&&['price','val','legal','reno','cpfOA','cash','inc','com'].includes(last)?commas(+v||0):v;})}
+document.getElementById('inputs').addEventListener('input',e=>{const el=e.target,k=el.dataset.k;if(!k)return;const last=k.split('.').pop();
+ const v=el.type==='checkbox'?el.checked:NUMK.has(last)?num(el.value):el.value;
+ if(k==='price'&&num(st.val)===num(st.price))set('val',v),$('val').value=commas(v);
+ set(k,v);if(k==='type'||k==='loanType'){if(st.type!=='hdb')st.loanType='bank';st.tenure=0;fill()}render();persist()});
+document.getElementById('inputs').addEventListener('change',e=>{const el=e.target;if(el.type!=='checkbox'&&el.tagName!=='SELECT'&&el.dataset.k){const l=el.dataset.k.split('.').pop();if(['price','val','legal','reno','cpfOA','cash','inc','com'].includes(l))el.value=commas(num(el.value))}});
+
+const months=m=>m===Infinity?'No top-up':(m).toFixed(1);
+const yrs=m=>m===Infinity?'—':(m/12).toFixed(1);
+let last;
+function render(){
+ const r=calc(st);last=r;
+ $('loanType').disabled=st.type!=='hdb';$('loanType').value=st.loanType;
+ $('rate').disabled=r.hdbLoan;if(r.hdbLoan)$('rate').value='2.6';else if(document.activeElement!==$('rate'))$('rate').value=st.rate;
+ $('rateNote').textContent=r.hdbLoan?'HDB loan rate is fixed at 2.6%.':'';
+ if(!num(st.tenure)&&document.activeElement!==$('tenure'))$('tenure').value=r.tenure;
+ $('tenNote').textContent=`Max ${r.absMax} years; ${r.fullMax} or less (and age ${r.iwaa} + tenure ≤ 65) keeps full LTV.`;
+ $('o1on').checked=!!st.o[1].on;
+ st.o.forEach((o,i)=>{const p=owner(o,st.floor);$('o'+i+'sum').textContent=o.on===false?'Not included.':`OA ${Math.round(p.pct*1000)/10}% → ${fm(p.oa)} a month (cap ${fm(p.cap)}). TDSR alone: loan ${fm(p.ml)}, price ${fm(p.mp)}.`;
+  document.querySelectorAll(`[data-k^="o.${i}."]`).forEach(el=>{if(el.id!=='o1on')el.disabled=o.on===false})});
+ const ok=r.gap<=0.5,v=$('verdict');v.classList.toggle('ok',ok);
+ $('vlab').textContent=ok?'Fully funded, cash left over':'Cash gap to fund';
+ $('vbig').textContent=fm(ok?r.cashBal:r.gap);
+ $('stkv').textContent=ok?'None':fm(r.gap);
+ const parts=[];if(r.cashReq)parts.push(`${fm(r.cashReq)} cash outlay`);if(r.cpfOver)parts.push(`${fm(r.cpfOver)} CPF shortfall`);if(r.short<0)parts.push(`${fm(-r.short)} loan shortfall`);
+ $('vwhy').textContent=ok?`After paying ${fm(r.cpfUsed)} from CPF and ${fm(r.cashUsed)} in cash for a ${fm(r.price)} home.`:`${parts.join(' + ')}${r.cash?`, less ${fm(r.cash)} cash in hand`:''}.`;
+ const T=r.total||1,w=x=>(Math.max(0,x)/T*100).toFixed(2)+'%';
+ const s1=[['loan','Loan',r.loan],['cpf','CPF OA',r.cpfUsed],['cash','Cash in hand',r.cashUsed],['gap','Gap',r.gap]];
+ const s2=[['pr','Price',r.price],['sd','Stamp duties',r.b+r.ab],['fe','Agent + legal',r.agent+r.legal],['rn','Renovation',r.reno]];
+ $('totc').textContent='· total '+fm(r.total);
+ $('bar1').innerHTML=s1.map(x=>`<span class="${x[0]}" style="width:${w(x[2])}" title="${x[1]}"></span>`).join('');
+ $('bar2').innerHTML=s2.map(x=>`<span class="${x[0]}" style="width:${w(x[2])}" title="${x[1]}"></span>`).join('');
+ const k=(a)=>a.filter(x=>x[2]>0.5).map(x=>`<span><i class="bar" style="display:inline-block;height:12px;width:12px"><span class="${x[0]}" style="display:block;width:12px"></span></i>${x[1]} <b>${fm(x[2])}</b></span>`).join('');
+ $('key1').innerHTML=k(s1);$('key2').innerHTML=k(s2);
+ const maxP=r.maxLoan/r.ltv;
+ $('figs').innerHTML=[['Max loan',fm(r.maxLoan)],['Max price by loan',fm(maxP)],['Loan taken',fm(r.loan)],['Monthly instalment',fm(r.inst,2)],['Nett cash monthly',fm(r.nett,2),r.nett<0]].map(f=>`<div><dt>${f[0]}</dt><dd class="${f[2]?'neg':''}">${f[1]}</dd></div>`).join('');
+ const W=[];
+ if(r.short<0)W.push(`Loan capped at ${fm(r.maxLoan)} by ${r.maxLoan===r.msrCap?'MSR':'TDSR'}; ${fm(-r.short)} more needed in cash.`);
+ if(r.cpfOver)W.push(`CPF OA covers ${fm(r.cpfUsed)} of ${fm(r.cpfReq)}; the rest is paid in cash.`);
+ if(r.ltv<.75&&!r.hdbLoan)W.push(`LTV falls to ${r.ltv*100}% (tenure ${r.tenure} yrs, age ${r.iwaa}${+st.loans?', outstanding loan':''}).`);
+ if(r.ab)W.push(`ABSD of ${r.ar*100}% applies: ${fm(r.ab)}.`);
+ if(r.cov)W.push(`Cash over valuation ${fm(r.cov)} must be paid in cash.`);
+ if(st.type==='hdb'&&r.os.every(o=>o.cit==='FR'))W.push('Foreigners cannot buy HDB flats.');
+ if(st.type==='ec'&&!r.sc)W.push('At least one buyer must be a citizen to buy an EC.');
+ if(r.hdbLoan&&+st.loans)W.push('An HDB loan is not available with an outstanding housing loan.');
+ $('warn').innerHTML=W.map(x=>`<li>${esc(x)}</li>`).join('');
+ const rw=(c,cls='')=>`<tr class="${cls}">${c.map(x=>`<td>${x}</td>`).join('')}</tr>`;
+ const nc=(v,d=0)=>`<span class="${v<-0.5?'neg':''}">${fm(v,d)}</span>`;
+ $('funds').innerHTML=`<thead><tr><th></th><th>Available</th><th>Required</th><th>Balance</th></tr></thead><tbody>${rw(['CPF OA',fm(r.cpfAv),fm(r.cpfReq),nc(r.cpfBal)])}${rw(['Cash',fm(r.cash),fm(r.cashReq),nc(r.cash-r.cashReq)])}${rw(['Loan shortfall','','',nc(r.short)])}${rw(['CPF balance','','',fm(Math.max(0,r.cpfBal))],'tot')}${rw(['Cash balance','','',nc(r.cashBal)])}</tbody>`;
+ $('monthly').innerHTML=`<tbody>${rw(['Monthly instalment',fm(r.inst,2)])}${rw(['Monthly OA contribution',fm(r.oa,2)])}${rw(['Nett cash payable',nc(r.nett,2)],'tot')}</tbody>`;
+ const pc=v=>(v*100).toFixed(v*100%1?1:0)+'%';
+ $('breakdown').innerHTML=`<thead><tr><th>Item</th><th>Rate</th><th>Amount</th><th>Paid by</th></tr></thead><tbody>
+ ${rw(['Purchase price','',fm(r.price),''])}${rw(['Valuation','',fm(r.val),''])}${rw(['Cash over valuation','',fm(r.cov),'Cash'])}
+ ${rw(['Option fee + cash down',pc(r.cashPct),fm(r.cashDown),'Cash'])}${rw(['Balance down payment',pc(1-r.ltv-r.cashPct),fm(r.cpfPart),'CPF / cash'])}
+ ${rw(['Loan (on valuation)',pc(r.ltv),fm(r.want),r.hdbLoan?'HDB loan':'Bank loan'])}${rw(["Buyer's stamp duty",'',fm(r.b),'CPF / cash'])}
+ ${rw(["Additional buyer's stamp duty",pc(r.ar),fm(r.ab),'CPF / cash'])}${rw(['Agent fee incl. GST',num(st.agent)+'%',fm(r.agent),'Cash'])}
+ ${rw(['Legal fees','',fm(r.legal),'CPF / cash'])}${rw(['Renovation','',fm(r.reno),'Cash'])}${rw(['Total cost','',fm(r.total),''],'tot')}</tbody>`;
+ const bind=r.lim.reduce((m,x,i)=>{const app=st.type==='pte'?i===0:st.type==='ec'?i<2:i!==1;return app&&x[2]<m[1]?[i,x[2]]:m},[-1,Infinity])[0];
+ $('limits').innerHTML=`<thead><tr><th>Basis (at ${num(st.floor)}%)</th><th>Tenure</th><th>Max loan</th><th>Max price</th></tr></thead><tbody>${r.lim.map((x,i)=>rw([x[0],x[1]+' yrs',fm(x[2]),fm(x[2]/.75)],i===bind?'hl':'')).join('')}${rw([`This purchase (${r.tenure} yrs, ${r.hdbLoan?'3':num(st.floor)}%, LTV ${pc(r.ltv)})`,'',fm(r.maxLoan),fm(maxP)],'tot')}</tbody>
+ <tbody><tr><td colspan="4" class="small" style="text-align:left">Household income ${fm(r.inc)} a month, commitments ${fm(r.com)}, income-weighted age ${r.iwaa}, OA contributions ${fm(r.oa)} (cap ${fm(r.oaCap)}).</td></tr></tbody>`;
+ $('reserve').innerHTML=`<thead><tr><th></th><th>Working: months</th><th>Years</th><th>Not working: months</th><th>Years</th></tr></thead><tbody>${r.res.map(x=>rw([x[0],months(x[1]),yrs(x[1]),months(x[2]),yrs(x[2])])).join('')}</tbody>`;
+ renderScen();draw();
+}
+
+/* gap vs price chart */
+const svg=$('chart');
+function gapAt(p){const ratio=num(st.price)?num(st.val)/num(st.price):1;return -calc(Object.assign({},st,{price:p,val:p*ratio})).cashBal}
+function draw(){
+ if(!last)return;const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+ const P=last.price||1e6,lo=Math.max(100000,P*.4),hi=P*1.6,N=80,pts=[];
+ for(let i=0;i<=N;i++){const p=lo+(hi-lo)*i/N;pts.push([p,gapAt(p)])}
+ const ys=pts.map(q=>q[1]),ymin=Math.min(0,...ys),ymax=Math.max(1,...ys);
+ const m={l:W<520?52:70,r:20,t:24,b:40},x=p=>m.l+(p-lo)/(hi-lo)*(W-m.l-m.r),y=v=>m.t+(ymax-v)/(ymax-ymin||1)*(H-m.t-m.b);
+ const line=pts.map((q,i)=>(i?'L':'M')+x(q[0]).toFixed(1)+','+y(q[1]).toFixed(1)).join('');
+ const area=`M${x(lo)},${y(0)}`+pts.map(q=>'L'+x(q[0]).toFixed(1)+','+y(Math.max(0,q[1])).toFixed(1)).join('')+`L${x(hi)},${y(0)}Z`;
+ const step=(ymax-ymin)/4,mag=Math.pow(10,Math.floor(Math.log10(step||1))),st2=Math.ceil(step/mag)*mag;let ticks='';
+ for(let v=Math.ceil(ymin/st2)*st2;v<=ymax;v+=st2)ticks+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(v)+5}" text-anchor="end">${fmS(v)}</text>`;
+ let xt='';const n=W<520?3:6;for(let i=0;i<=n;i++){const p=lo+(hi-lo)*i/n;xt+=`<text x="${x(p)}" y="${H-12}" text-anchor="${i===0?'start':i===n?'end':'middle'}">${fmS(p)}</text>`}
+ const cap=last.maxLoan/last.ltv*(num(st.price)?num(st.price)/(Math.min(num(st.price),num(st.val)||num(st.price))):1);
+ let capM='';if(cap>lo&&cap<hi)capM=`<line x1="${x(cap)}" x2="${x(cap)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grey)" stroke-dasharray="4 4"/><text x="${x(cap)+6}" y="${m.t+14}">Loan cap ${fmS(cap)}</text>`;
+ const g=gapAt(P);
+ svg.innerHTML=`${ticks}<path d="${area}" fill="var(--red)" opacity=".18"/><line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--ink)" stroke-width="2"/><path d="${line}" fill="none" stroke="var(--red)" stroke-width="3"/>${capM}${xt}
+ <circle cx="${x(P)}" cy="${y(g)}" r="7" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/><text x="${x(P)+(x(P)>W*.7?-12:12)}" y="${y(g)-12}" text-anchor="${x(P)>W*.7?'end':'start'}" font-weight="700">${g>0?'Gap ':'Spare '}${fmS(Math.abs(g))} at ${fmS(P)}</text>`;
+ let fp=null;if(gapAt(lo)<=0){let a=lo,b=hi*4;if(gapAt(b)<=0)fp=b;else{for(let i=0;i<40;i++){const c=(a+b)/2;gapAt(c)<=0?a=c:b=c}fp=a}}
+ $('gapTitle').textContent=fp?`With these funds you can fully fund a price of up to ${fm(Math.floor(fp/1000)*1000)}`:`Every price in this range needs extra cash: ${fm(Math.max(0,gapAt(lo)))} even at ${fmS(lo)}`;
+}
+const ro=new ResizeObserver(()=>draw());ro.observe($('fig'));
+
+/* scenarios */
+function renderScen(){
+ $('scen').innerHTML=`<thead><tr><th>Scenario</th><th>Price</th><th>Loan</th><th>CPF needed</th><th>Cash needed</th><th>Cash gap</th><th>Monthly</th><th></th></tr></thead><tbody>${scen.map((s,i)=>{const r=calc(Object.assign(clone(EX),s.st));
+ return `<tr><td>${esc(s.label)}</td><td>${fm(r.price)}</td><td>${fm(r.loan)}</td><td>${fm(r.cpfReq)}</td><td>${fm(r.cashReq)}</td><td class="${r.gap>0.5?'neg':''}">${r.gap>0.5?fm(r.gap):'None'}</td><td>${fm(r.inst)}</td><td><button class="sm" data-load="${i}">Load</button> <button class="sm" data-del="${i}" aria-label="Delete ${esc(s.label)}">Delete</button></td></tr>`}).join('')||'<tr><td colspan="8">No saved scenarios yet.</td></tr>'}</tbody>`;
+}
+let undo=null;
+$('scen').addEventListener('click',e=>{const l=e.target.dataset.load,d=e.target.dataset.del;
+ if(l!=null){st=Object.assign(clone(EX),clone(scen[+l].st));fill();render();persist();say('Loaded '+scen[+l].label+'.')}
+ if(d!=null){undo=[+d,scen[+d]];scen.splice(+d,1);persist();renderScen();say('Scenario deleted.',true)}});
+const say=(t,u)=>{$('msg').innerHTML=esc(t)+(u?' <button class="sm" id="undo">Undo</button>':'');if(u)$('undo').onclick=()=>{scen.splice(undo[0],0,undo[1]);persist();renderScen();say('Restored.')}};
+$('save').onclick=()=>{const r=last;scen.push({label:`${({hdb:'HDB',ec:'EC',pte:'Private'})[st.type]} at ${fmS(r.price)}, ${r.hdbLoan?'HDB':'bank'} loan`,st:clone(st)});persist();renderScen();say('Saved to scenarios below.')};
+$('reset').onclick=()=>{const prev=clone(st);st=clone(EX);fill();render();persist();$('msg').innerHTML='Reset to example. <button class="sm" id="undo">Undo</button>';$('undo').onclick=()=>{st=prev;fill();render();persist();say('Restored.')}};
+$('copy').onclick=async()=>{const r=last;const t=[`Property: ${fm(r.price)} (${({hdb:'HDB resale',ec:'EC',pte:'Private'})[st.type]}), ${r.hdbLoan?'HDB':'bank'} loan ${fm(r.loan)} over ${r.tenure} yrs at ${r.rate}%`,
+ `Max loan ${fm(r.maxLoan)}; max price by loan ${fm(r.maxLoan/r.ltv)}`,`CPF OA: available ${fm(r.cpfAv)}, required ${fm(r.cpfReq)}, balance ${fm(r.cpfBal)}`,
+ `Cash: available ${fm(r.cash)}, required ${fm(r.cashReq)}`,`Loan shortfall ${fm(r.short)}`,`Cash balance ${fm(r.cashBal)}${r.gap>0.5?` (gap ${fm(r.gap)})`:''}`,
+ `Monthly instalment ${fm(r.inst,2)}; OA contribution ${fm(r.oa,2)}; nett cash ${fm(r.nett,2)}`].join('\n');
+ try{await navigator.clipboard.writeText(t);say('Summary copied.')}catch(e){say('Copy was blocked by the browser.')}};
+
+fill();render();
+}
+</script>
+</body>
+</html>
